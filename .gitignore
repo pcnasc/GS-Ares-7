@@ -1,0 +1,7 @@
+# Documentation & reports (generated externally)
+*.pdf
+*.md
+
+# OS files
+.DS_Store
+Thumbs.db

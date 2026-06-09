@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARES-7 Colony — SIEM / Zero Trust Command Center</title>
+  <meta name="description" content="Real-time security monitoring dashboard (SIEM) for the Ares-7 space colony. Zero Trust Architecture with microsegmentation across IT/OT environments." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="css/design-system.css" />
+</head>
+
+<body>
+  <!-- CRT Scanline Overlay -->
+  <div class="scanline-overlay"></div>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       HEADER
+       ════════════════════════════════════════════════════════════════════════ -->
+  <header class="hex-pattern" style="position:sticky; top:0; z-index:var(--z-sticky); border-bottom:1px solid var(--border-subtle); background:rgba(10,14,23,0.88); backdrop-filter:blur(16px);">
+    <div style="max-width:1920px; margin:0 auto; padding:10px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px;">
+
+      <!-- Left: Branding -->
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div style="position:relative; display:flex; align-items:center; justify-content:center; width:40px; height:40px;">
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+            <polygon points="20,2 38,12 38,28 20,38 2,28 2,12" stroke="#00e5ff" stroke-width="1.2" fill="none" opacity="0.5"/>
+            <polygon points="20,7 33,14 33,26 20,33 7,26 7,14" stroke="#00ff88" stroke-width="0.8" fill="rgba(0,255,136,0.05)"/>
+            <circle cx="20" cy="20" r="5" fill="#00ff88" opacity="0.8"/><circle cx="20" cy="20" r="3" fill="#0a0e17"/><circle cx="20" cy="20" r="1.5" fill="#00ff88"/>
+          </svg>
+          <div style="position:absolute;inset:0;border-radius:50%;background:rgba(0,255,136,0.08);filter:blur(8px);"></div>
+        </div>
+        <div>
+          <h1 class="font-display" style="font-size:1.15rem; font-weight:700; color:#fff; letter-spacing:0.12em; line-height:1; text-shadow:0 0 12px rgba(0,229,255,0.3);">
+            ARES<span style="color:var(--neon-cyan);">-7</span>
+          </h1>
+          <p class="font-mono" style="font-size:0.55rem; color:var(--text-muted); letter-spacing:0.2em; text-transform:uppercase; margin-top:1px;">
+            Zero Trust Command Center &bull; SIEM v4.7.2
+          </p>
+        </div>
+      </div>
+
+      <!-- Center: Vitals -->
+      <div style="display:flex; align-items:center; gap:20px;" class="font-mono" id="headerVitals">
+        <div style="display:flex; align-items:center; gap:6px; font-size:0.7rem;">
+          <span class="dot dot-green"></span>
+          <span style="color:var(--text-muted);">ZTA</span>
+          <span style="color:var(--neon-green); font-weight:600;">ACTIVE</span>
+        </div>
+        <div style="width:1px; height:20px; background:var(--border-subtle);"></div>
+        <div style="display:flex; align-items:center; gap:6px; font-size:0.7rem;">
+          <span style="color:var(--text-muted);">THREAT</span>
+          <span style="padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-yellow-bg); border:1px solid var(--neon-yellow-border); color:var(--neon-yellow); font-weight:700; font-size:0.62rem; letter-spacing:0.1em;" class="glow-yellow">ELEVATED</span>
+        </div>
+        <div style="width:1px; height:20px; background:var(--border-subtle);"></div>
+        <div style="display:flex; align-items:center; gap:6px; font-size:0.7rem;">
+          <span style="color:var(--text-muted);">UPLINK</span>
+          <span style="color:var(--neon-cyan); font-weight:600;">98.7%</span>
+        </div>
+      </div>
+
+      <!-- Right: Actions + Clock + User -->
+      <div style="display:flex; align-items:center; gap:12px;">
+
+        <!-- Notification Bell -->
+        <button id="notifBell" class="btn btn-icon btn-ghost" data-tooltip="3 unread alerts" style="position:relative;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span class="badge">3</span>
+        </button>
+
+        <!-- System Actions Dropdown -->
+        <div class="dropdown">
+          <button class="btn btn-ghost btn-icon dropdown-trigger" data-tooltip="System Actions">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <div class="dropdown-menu">
+            <button class="dropdown-item" data-action="full-scan">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              Colony-Wide Scan
+            </button>
+            <button class="dropdown-item" data-action="rotate-keys">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              Rotate All Keys
+            </button>
+            <button class="dropdown-item" data-action="export-report">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Export SIEM Report
+            </button>
+            <button class="dropdown-item" data-action="silence-alerts">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+              Silence Alerts (30m)
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" data-action="lock-all">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              Lockdown All Modules
+            </button>
+            <button class="dropdown-item danger" data-action="emergency">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              Emergency Protocol α
+            </button>
+          </div>
+        </div>
+
+        <div style="width:1px; height:28px; background:var(--border-subtle);"></div>
+
+        <!-- Clock -->
+        <div style="text-align:right;">
+          <div id="liveClock" class="font-mono" style="font-size:0.85rem; color:#fff; font-weight:600; letter-spacing:0.08em;"></div>
+          <div class="font-mono" style="font-size:0.55rem; color:var(--text-muted); letter-spacing:0.15em;">SOL 2847 &bull; UTC+0</div>
+        </div>
+
+        <div style="width:1px; height:28px; background:var(--border-subtle);"></div>
+
+        <!-- User -->
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; border-radius:var(--radius-md); background:linear-gradient(135deg, rgba(0,229,255,0.15), rgba(61,122,255,0.15)); border:1px solid rgba(0,229,255,0.2); display:flex; align-items:center; justify-content:center;">
+            <svg width="16" height="16" fill="none" stroke="var(--neon-cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </div>
+          <div>
+            <div class="font-mono" style="font-size:0.65rem; color:var(--text-secondary);">CDR. VASQUEZ</div>
+            <div class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">CLEARANCE: Ω-5</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom border glow -->
+    <div style="position:absolute; bottom:0; left:0; right:0; height:1px; background:linear-gradient(to right, transparent, rgba(0,229,255,0.35), transparent);"></div>
+  </header>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       MAIN CONTENT
+       ════════════════════════════════════════════════════════════════════════ -->
+  <main style="max-width:1920px; margin:0 auto; padding:24px 24px 32px;" class="animate-fadeIn">
+
+
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <!-- 1) MODULE STATUS CARDS                                              -->
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <section id="moduleStatus" aria-label="Module Status">
+      <div class="section-header">
+        <h2 class="section-title">Operational Status — Critical Modules</h2>
+        <div class="section-line"></div>
+        <span class="font-mono" style="font-size:0.58rem; color:var(--text-dim);">CLICK TO INSPECT &bull; AUTO-REFRESH 5s</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+
+        <!-- Energy Core -->
+        <div class="card card-interactive corner-accent card-glow-green animate-slideInUp" style="padding:20px; animation-delay:0.05s;" data-module-id="energy-core">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-green-bg); border:1px solid var(--neon-green-border); display:flex; align-items:center; justify-content:center; color:var(--neon-green);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <span class="status-pill pill-nominal"><span class="dot dot-green"></span> NOMINAL</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">ENERGY CORE</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:var(--text-muted); line-height:1.6;">Lvl-0 Physical Variables<br/>Power Converters Online</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">LOAD</span>
+            <span class="font-mono" style="font-size:0.65rem; color:var(--neon-green); font-weight:600;">87.3%</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:87.3%; background:linear-gradient(90deg, var(--neon-green-dim), var(--neon-green));"></div>
+          </div>
+        </div>
+
+        <!-- Life Support -->
+        <div class="card card-interactive corner-accent card-glow-green animate-slideInUp" style="padding:20px; animation-delay:0.1s;" data-module-id="life-support">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-green-bg); border:1px solid var(--neon-green-border); display:flex; align-items:center; justify-content:center; color:var(--neon-green);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+            </div>
+            <span class="status-pill pill-nominal"><span class="dot dot-green"></span> NOMINAL</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">LIFE SUPPORT</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:var(--text-muted); line-height:1.6;">Pressure Sensors Stable<br/>Actuators Synchronized</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">O₂ SAT</span>
+            <span class="font-mono" style="font-size:0.65rem; color:var(--neon-green); font-weight:600;">21.4%</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:100%; background:linear-gradient(90deg, var(--neon-green-dim), var(--neon-green));"></div>
+          </div>
+        </div>
+
+        <!-- CommLink — ALERT -->
+        <div class="card card-interactive corner-accent card-glow-yellow animate-slideInUp" style="padding:20px; animation-delay:0.15s;" data-module-id="commlink">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-yellow-bg); border:1px solid var(--neon-yellow-border); display:flex; align-items:center; justify-content:center; color:var(--neon-yellow);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.858 15.355-5.858 21.213 0"/></svg>
+            </div>
+            <span class="status-pill pill-alert" style="animation: glow 1.4s ease-in-out infinite alternate;"><span class="dot dot-yellow"></span> ALERT</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">COMMLINK</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:rgba(255,214,0,0.7); line-height:1.6;">⚠ Jamming Detected<br/>Spectral Security Active</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--neon-yellow-border); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">SNR</span>
+            <span class="font-mono glow-yellow" style="font-size:0.65rem; color:var(--neon-yellow); font-weight:600;">-12 dB</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:35%; background:linear-gradient(90deg, var(--neon-yellow-dim), var(--neon-yellow));"></div>
+          </div>
+        </div>
+
+        <!-- Research Lab — ISOLATED -->
+        <div class="card card-interactive corner-accent card-glow-red animate-slideInUp" style="padding:20px; animation-delay:0.2s;" data-module-id="research-lab">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-red-bg); border:1px solid var(--neon-red-border); display:flex; align-items:center; justify-content:center; color:var(--neon-red);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            </div>
+            <span class="status-pill pill-isolated" style="animation: glow 0.8s ease-in-out infinite alternate;"><span class="dot dot-red"></span> ISOLATED</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">RESEARCH LAB</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:rgba(255,34,85,0.7); line-height:1.6;">🔒 L4 Network Quarantined<br/>DB Access Revoked</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--neon-red-border); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">INTEGRITY</span>
+            <span class="font-mono glow-red" style="font-size:0.65rem; color:var(--neon-red); font-weight:600;">BREACH</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:100%; background:linear-gradient(90deg, var(--neon-red-dim), var(--neon-red));"></div>
+          </div>
+        </div>
+
+        <!-- Access Hub -->
+        <div class="card card-interactive corner-accent card-glow-green animate-slideInUp" style="padding:20px; animation-delay:0.25s;" data-module-id="access-hub">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-green-bg); border:1px solid var(--neon-green-border); display:flex; align-items:center; justify-content:center; color:var(--neon-green);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </div>
+            <span class="status-pill pill-nominal"><span class="dot dot-green"></span> NOMINAL</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">ACCESS HUB</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:var(--text-muted); line-height:1.6;">Federated IdP Online<br/>NGFW Rules Enforced</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">SESSIONS</span>
+            <span class="font-mono" style="font-size:0.65rem; color:var(--neon-green); font-weight:600;">1,247</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:62%; background:linear-gradient(90deg, var(--neon-green-dim), var(--neon-green));"></div>
+          </div>
+        </div>
+
+        <!-- Logistics Bay -->
+        <div class="card card-interactive corner-accent card-glow-green animate-slideInUp" style="padding:20px; animation-delay:0.3s;" data-module-id="logistics-bay">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;">
+            <div style="width:36px; height:36px; border-radius:var(--radius-md); background:var(--neon-green-bg); border:1px solid var(--neon-green-border); display:flex; align-items:center; justify-content:center; color:var(--neon-green);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </div>
+            <span class="status-pill pill-nominal"><span class="dot dot-green"></span> NOMINAL</span>
+          </div>
+          <h3 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em; margin-bottom:4px;">LOGISTICS BAY</h3>
+          <p class="font-mono" style="font-size:0.58rem; color:var(--text-muted); line-height:1.6;">Robotics Fleet Active<br/>iDMZ Fortified</p>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+            <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim);">BOTS</span>
+            <span class="font-mono" style="font-size:0.65rem; color:var(--neon-green); font-weight:600;">34 / 36</span>
+          </div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-fill" style="width:94.4%; background:linear-gradient(90deg, var(--neon-green-dim), var(--neon-green));"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <!-- MIDDLE ROW: IAM Logs + Threat Feed                                  -->
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <div style="display:grid; grid-template-columns:1fr; gap:20px; margin-top:24px;" id="middleGrid">
+
+      <!-- ── 2) IAM / ZERO TRUST LOGS ───────────────────────────────────── -->
+      <section id="iamLogs" class="card animate-slideInUp" style="padding:0; overflow:hidden; animation-delay:0.35s;" aria-label="IAM Logs">
+        <!-- Header bar -->
+        <div style="padding:14px 20px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:34px; height:34px; border-radius:var(--radius-md); background:var(--neon-cyan-bg); border:1px solid var(--neon-cyan-border); display:flex; align-items:center; justify-content:center;">
+              <svg width="16" height="16" fill="none" stroke="var(--neon-cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div>
+              <h2 class="font-display" style="font-size:0.72rem; font-weight:700; color:#fff; letter-spacing:0.12em;">Authentication &amp; Access Logs</h2>
+              <p class="font-mono" style="font-size:0.52rem; color:var(--text-muted);">IAM / ZERO TRUST — UEBA HEURISTIC ANALYSIS &bull; <span id="logCount">7</span> entries</p>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <!-- Search -->
+            <div class="search-wrapper" style="width:200px;">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" id="logSearch" class="search-input" placeholder="Search logs... ( / )" autocomplete="off" />
+            </div>
+
+            <!-- Filter buttons -->
+            <div class="btn-group">
+              <button class="btn btn-ghost btn-sm active" data-log-filter="all">All</button>
+              <button class="btn btn-ghost btn-sm" data-log-filter="granted">Granted</button>
+              <button class="btn btn-ghost btn-sm" data-log-filter="denied">Denied</button>
+              <button class="btn btn-ghost btn-sm" data-log-filter="blocked">Blocked</button>
+              <button class="btn btn-ghost btn-sm" data-log-filter="pending">Pending</button>
+            </div>
+
+            <!-- Pause button -->
+            <button id="logPauseBtn" class="btn btn-ghost btn-sm" data-tooltip="Toggle live stream (P)">
+              <svg class="pause-icon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span class="pause-label">LIVE</span>
+            </button>
+
+            <!-- Export -->
+            <button class="btn btn-ghost btn-sm btn-icon" data-export="logs" data-tooltip="Export Logs">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div style="overflow-x:auto; max-height:360px; overflow-y:auto;">
+          <table class="log-table" id="logTable">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Profile / Identity</th>
+                <th>Target Module</th>
+                <th>Risk Context</th>
+                <th>PDP Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Populated by js/logs.js -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+
+      <!-- ── 3) THREAT FEED ─────────────────────────────────────────────── -->
+      <section id="threatFeed" class="card animate-slideInUp" style="padding:0; overflow:hidden; animation-delay:0.4s;" aria-label="Threat Feed">
+        <div style="padding:14px 20px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:34px; height:34px; border-radius:var(--radius-md); background:var(--neon-red-bg); border:1px solid var(--neon-red-border); display:flex; align-items:center; justify-content:center;">
+              <svg width="16" height="16" fill="none" stroke="var(--neon-red)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+              <h2 class="font-display" style="font-size:0.72rem; font-weight:700; color:#fff; letter-spacing:0.12em;">Threat Feed</h2>
+              <p class="font-mono" style="font-size:0.52rem; color:var(--text-muted);">ANOMALOUS BEHAVIOR ALERTS &bull; CLICK TO EXPAND</p>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <!-- Severity filter -->
+            <div class="btn-group">
+              <button class="btn btn-ghost btn-sm active" data-threat-filter="all">All</button>
+              <button class="btn btn-ghost btn-sm" data-threat-filter="critical">Critical</button>
+              <button class="btn btn-ghost btn-sm" data-threat-filter="high">High</button>
+              <button class="btn btn-ghost btn-sm" data-threat-filter="warning">Warning</button>
+            </div>
+
+            <span class="font-mono glow-red" style="font-size:0.62rem; color:var(--neon-red); font-weight:700; animation:glow 0.8s ease-in-out infinite alternate;">● 3 CRITICAL</span>
+          </div>
+        </div>
+
+        <div style="max-height:460px; overflow-y:auto;">
+
+          <!-- Threat 1 -->
+          <div class="threat-item threat-critical" data-threat-id="thr-001" data-severity="critical">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px;">
+              <span class="font-display" style="font-size:0.6rem; color:var(--neon-red); font-weight:700; letter-spacing:0.1em;">CRITICAL — CRYPTO FAILURE</span>
+              <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim); white-space:nowrap;">14:32:07</span>
+            </div>
+            <p class="font-mono" style="font-size:0.68rem; color:var(--text-secondary); line-height:1.55;">
+              Progressive <span style="color:var(--neon-red); font-weight:600;">MAC/AES-GCM Authentication error</span> on CommLink subsystem. Cipher integrity checks failing at increasing rate — potential cryptographic oracle attack.
+            </p>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-red-bg); color:rgba(255,34,85,0.8); border:1px solid var(--neon-red-border);">MITRE: T1557</span>
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-3); color:var(--text-muted);">CommLink</span>
+            </div>
+            <!-- Expandable details -->
+            <div class="threat-details">
+              <div style="background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px; margin-top:4px;">
+                <p class="font-mono" style="font-size:0.65rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+                  The CommLink radio subsystem reports a progressive increase in MAC authentication failures during AES-GCM decryption. Failure rate has increased from 0.02% to 4.7% over the past 45 minutes. This pattern is consistent with a Padding Oracle or chosen-ciphertext attack. Recommendation: rotate session keys and switch to ChaCha20-Poly1305 fallback cipher suite.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-danger btn-sm" data-threat-action="Rotate Session Keys">Rotate Session Keys</button>
+                  <button class="btn btn-primary btn-sm" data-threat-action="Switch Cipher Suite">Switch Cipher Suite</button>
+                  <button class="btn btn-ghost btn-sm" data-threat-action="Isolate Subsystem">Isolate Subsystem</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Threat 2 -->
+          <div class="threat-item threat-critical" data-threat-id="thr-002" data-severity="critical">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px;">
+              <span class="font-display" style="font-size:0.6rem; color:var(--neon-red); font-weight:700; letter-spacing:0.1em;">CRITICAL — LATERAL MOVEMENT</span>
+              <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim); white-space:nowrap;">14:31:44</span>
+            </div>
+            <p class="font-mono" style="font-size:0.68rem; color:var(--text-secondary); line-height:1.55;">
+              Anomalous <span style="color:var(--neon-red); font-weight:600;">East-West traffic blocked</span> attempting to cross the Level 3.5 iDMZ conduit. Source: Research Lab quarantine zone → Logistics Bay OT network.
+            </p>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-red-bg); color:rgba(255,34,85,0.8); border:1px solid var(--neon-red-border);">MITRE: T1021</span>
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-3); color:var(--text-muted);">iDMZ Conduit</span>
+            </div>
+            <div class="threat-details">
+              <div style="background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px; margin-top:4px;">
+                <p class="font-mono" style="font-size:0.65rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+                  Microsegmentation firewall intercepted 2,847 unauthorized packets originating from the quarantined Research Lab VLAN (10.7.4.0/24) targeting Logistics Bay OT endpoints (10.2.1.0/24). Traffic pattern matches SMB lateral movement (port 445). All packets were dropped by iDMZ L3.5 conduit rules.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" data-threat-action="View Packet Capture">View Packet Capture</button>
+                  <button class="btn btn-danger btn-sm" data-threat-action="Harden iDMZ Rules">Harden iDMZ Rules</button>
+                  <button class="btn btn-ghost btn-sm" data-threat-action="File Incident Report">File Incident Report</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Threat 3 -->
+          <div class="threat-item threat-critical" data-threat-id="thr-003" data-severity="critical">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px;">
+              <span class="font-display" style="font-size:0.6rem; color:var(--neon-red); font-weight:700; letter-spacing:0.1em;">CRITICAL — FIRMWARE TAMPER</span>
+              <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim); white-space:nowrap;">14:30:11</span>
+            </div>
+            <p class="font-mono" style="font-size:0.68rem; color:var(--text-secondary); line-height:1.55;">
+              <span style="color:var(--neon-red); font-weight:600;">Event ID 366 — Configuration Modified.</span> Firmware alteration detected on Life Support PLC (Schneider M580). Hash mismatch vs golden image. Rollback initiated.
+            </p>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-red-bg); color:rgba(255,34,85,0.8); border:1px solid var(--neon-red-border);">MITRE: T0839</span>
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-3); color:var(--text-muted);">Life Support</span>
+            </div>
+            <div class="threat-details">
+              <div style="background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px; margin-top:4px;">
+                <p class="font-mono" style="font-size:0.65rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+                  Integrity monitoring detected firmware SHA-256 hash mismatch on Life Support PLC (Schneider M580, node LS-PLC-003). Expected: 9a3f...c7e2. Found: 4b1d...8f9a. Automatic rollback to golden image initiated. Physical inspection of the PLC recommended within 2 hours.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-success btn-sm" data-threat-action="Verify Rollback">Verify Rollback</button>
+                  <button class="btn btn-primary btn-sm" data-threat-action="Physical Inspection">Physical Inspection</button>
+                  <button class="btn btn-ghost btn-sm" data-threat-action="Forensic Snapshot">Forensic Snapshot</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Threat 4 -->
+          <div class="threat-item threat-high" data-threat-id="thr-004" data-severity="high">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px;">
+              <span class="font-display" style="font-size:0.6rem; color:var(--neon-orange); font-weight:700; letter-spacing:0.1em;">HIGH — RECON ACTIVITY</span>
+              <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim); white-space:nowrap;">14:28:33</span>
+            </div>
+            <p class="font-mono" style="font-size:0.68rem; color:var(--text-secondary); line-height:1.55;">
+              Sequential port scanning detected from compromised Research Lab VLAN. <span style="color:var(--neon-orange); font-weight:600;">847 SYN packets</span> to Logistics Bay OT endpoints within 12s. Firewall micro-segmentation rules held.
+            </p>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-orange-bg); color:rgba(255,123,0,0.8); border:1px solid var(--neon-orange-border);">MITRE: T1046</span>
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-3); color:var(--text-muted);">Network</span>
+            </div>
+            <div class="threat-details">
+              <div style="background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px; margin-top:4px;">
+                <p class="font-mono" style="font-size:0.65rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+                  IDS signature match: SYN-flood reconnaissance pattern originating from 10.7.4.112 (Research Lab VLAN). 847 SYN packets sent to ports 502 (Modbus), 102 (S7comm), 44818 (EtherNet/IP) on Logistics Bay OT endpoints. All connection attempts were RST by microsegmentation policy.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-danger btn-sm" data-threat-action="Block Source IP">Block Source IP</button>
+                  <button class="btn btn-primary btn-sm" data-threat-action="Update IDS Rules">Update IDS Rules</button>
+                  <button class="btn btn-ghost btn-sm" data-threat-action="Trace Origin">Trace Origin</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Threat 5 -->
+          <div class="threat-item threat-warning" data-threat-id="thr-005" data-severity="warning">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px;">
+              <span class="font-display" style="font-size:0.6rem; color:var(--neon-yellow); font-weight:700; letter-spacing:0.1em;">WARNING — SIGNAL ANOMALY</span>
+              <span class="font-mono" style="font-size:0.52rem; color:var(--text-dim); white-space:nowrap;">14:26:19</span>
+            </div>
+            <p class="font-mono" style="font-size:0.68rem; color:var(--text-secondary); line-height:1.55;">
+              Broadband noise injection on 2.4 GHz ISM band exceeding <span style="color:var(--neon-yellow); font-weight:600;">-40 dBm</span> threshold. Potential jamming source triangulated to external hull Sector 7-G.
+            </p>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--neon-yellow-bg); color:rgba(255,214,0,0.8); border:1px solid var(--neon-yellow-border);">MITRE: T0803</span>
+              <span class="font-mono" style="font-size:0.52rem; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-3); color:var(--text-muted);">CommLink</span>
+            </div>
+            <div class="threat-details">
+              <div style="background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:14px; margin-top:4px;">
+                <p class="font-mono" style="font-size:0.65rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+                  Spectral analyzer detected sustained broadband interference in the 2.4 GHz ISM band. Noise floor elevated from baseline -65 dBm to -28 dBm peak. Triangulation places the source at external hull Sector 7-G, bearing 247°. Recommend dispatching EVA team for physical inspection.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" data-threat-action="Dispatch EVA Team">Dispatch EVA Team</button>
+                  <button class="btn btn-success btn-sm" data-threat-action="Enable Freq Hopping">Enable Freq Hopping</button>
+                  <button class="btn btn-ghost btn-sm" data-threat-action="Increase Tx Power">Increase Tx Power</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <!-- 4) CHARTS ROW                                                       -->
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(480px, 1fr)); gap:20px; margin-top:24px;">
+
+      <!-- Bar Chart -->
+      <section id="chartVolume" class="card animate-slideInUp" style="padding:20px; animation-delay:0.45s;" aria-label="Network Volumetry Chart">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:32px; height:32px; border-radius:var(--radius-md); background:rgba(61,122,255,0.08); border:1px solid rgba(61,122,255,0.2); display:flex; align-items:center; justify-content:center;">
+              <svg width="14" height="14" fill="none" stroke="var(--neon-blue)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <div>
+              <h2 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em;">Network Volumetry</h2>
+              <p class="font-mono" style="font-size:0.52rem; color:var(--text-muted);">ALLOWED vs BLOCKED — iDMZ CONDUIT</p>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="btn-group">
+              <button class="btn btn-ghost btn-sm" data-chart-range="6h">6h</button>
+              <button class="btn btn-ghost btn-sm" data-chart-range="12h">12h</button>
+              <button class="btn btn-ghost btn-sm active" data-chart-range="24h">24h</button>
+              <button class="btn btn-ghost btn-sm" data-chart-range="7d">7d</button>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon" data-refresh="volumetry" data-tooltip="Refresh">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon" data-export="volumetry" data-tooltip="Export Data">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="position:relative; height:260px;">
+          <canvas id="barChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Line Chart -->
+      <section id="chartNoise" class="card animate-slideInUp" style="padding:20px; animation-delay:0.5s;" aria-label="Radio Noise Floor Chart">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:32px; height:32px; border-radius:var(--radius-md); background:var(--neon-yellow-bg); border:1px solid var(--neon-yellow-border); display:flex; align-items:center; justify-content:center;">
+              <svg width="14" height="14" fill="none" stroke="var(--neon-yellow)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <div>
+              <h2 class="font-display" style="font-size:0.68rem; font-weight:700; color:#fff; letter-spacing:0.1em;">Radio Noise Floor</h2>
+              <p class="font-mono" style="font-size:0.52rem; color:var(--text-muted);">THERMAL NOISE — COMMLINK INTERFERENCE (60 min)</p>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="font-mono glow-yellow" style="font-size:0.6rem; color:var(--neon-yellow); font-weight:600; animation:glow 1.4s ease-in-out infinite alternate;">⚠ ANOMALY</span>
+            <button class="btn btn-ghost btn-sm btn-icon" data-refresh="noise" data-tooltip="Refresh">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon" data-export="noise-floor" data-tooltip="Export Data">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div style="position:relative; height:260px;">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <!-- FOOTER                                                              -->
+    <!-- ──────────────────────────────────────────────────────────────────── -->
+    <footer style="border-top:1px solid var(--border-subtle); padding-top:16px; margin-top:28px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+      <p class="font-mono" style="font-size:0.58rem; color:var(--text-dim);">
+        ARES-7 COLONY &bull; SIEM v4.7.2 &bull; ZERO TRUST ARCHITECTURE &bull; MICROSEGMENTATION ENABLED
+      </p>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <p class="font-mono" style="font-size:0.58rem; color:var(--text-dim);">
+          SHORTCUTS: <span style="color:var(--text-muted);">/</span> Search &bull; <span style="color:var(--text-muted);">P</span> Pause &bull; <span style="color:var(--text-muted);">Esc</span> Close
+        </p>
+        <div style="width:1px; height:12px; background:var(--border-subtle);"></div>
+        <p class="font-mono" style="font-size:0.58rem; color:var(--text-dim);">
+          CLASSIFICATION: <span style="color:var(--neon-red);">TOP SECRET // COSMIC // NOFORN</span>
+        </p>
+      </div>
+    </footer>
+
+  </main>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       SLIDE PANEL (Module Detail)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="modalBackdrop" class="modal-backdrop"></div>
+  <aside id="slidePanel" class="slide-panel">
+    <div style="padding:20px; border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--surface-1); z-index:2;">
+      <h2 class="font-display" style="font-size:0.75rem; font-weight:700; color:#fff; letter-spacing:0.12em;">MODULE DETAILS</h2>
+      <button id="panelClose" class="btn btn-ghost btn-icon" aria-label="Close panel">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="panelContent" style="padding:24px;">
+      <!-- Dynamically populated by interactions.js -->
+    </div>
+  </aside>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       TOAST CONTAINER
+       ════════════════════════════════════════════════════════════════════════ -->
+  <div id="toastContainer" class="toast-container"></div>
+
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       SCRIPTS (order matters: data → utilities → features → bootstrap)
+       ════════════════════════════════════════════════════════════════════════ -->
+  <script src="js/data.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/toasts.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/logs.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
